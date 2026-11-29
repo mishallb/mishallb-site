@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Guest check-in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --card: #ffffff;
+    --ink: #1c1b19;
+    --muted: #6f6a62;
+    --line: #e4ded4;
+    --accent: #1f3d36;      /* change to your brand colour */
+    --accent-ink: #ffffff;
+    --error: #a3301f;
+    --ok: #2d6a4f;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 16px/1.5 Inter, system-ui, -apple-system, Segoe UI, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 32px 20px 64px; }
+  .brand { font: 600 13px/1 Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 28px; }
+  h1 { font: 500 34px/1.15 Fraunces, Georgia, serif; margin: 0 0 10px; letter-spacing: -.01em; }
+  h2 { font: 600 18px/1.3 Fraunces, Georgia, serif; margin: 0 0 14px; }
+  p.lead { color: var(--muted); margin: 0 0 28px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; margin-bottom: 16px; }
+  label { display: block; font-weight: 500; font-size: 14px; margin: 0 0 6px; }
+  .hint { font-size: 13px; color: var(--muted); margin: -2px 0 8px; }
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  input[type=text], input[type=tel], input[type=email], select, textarea {
+    width: 100%; font: inherit; color: inherit; background: #fff;
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  textarea { min-height: 72px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31,61,54,.12); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 420px) { .row { grid-template-columns: 1fr; } }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg label { flex: 1; margin: 0; text-align: center; padding: 11px 8px; cursor: pointer; font-weight: 500; font-size: 14px; background: #fff; }
+  .seg label + label { border-left: 1px solid var(--line); }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label.on { background: var(--accent); color: var(--accent-ink); }
+  .upload {
+    position: relative; display: flex; align-items: center; gap: 12px;
+    border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px; cursor: pointer; background: #fcfbf9;
+  }
+  .upload:hover { border-color: var(--accent); }
+  .upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload .thumb { width: 56px; height: 56px; border-radius: 8px; background: #efebe4 center/cover no-repeat; flex: none; display: grid; place-items: center; color: var(--muted); font-size: 22px; }
+  .upload .txt { font-size: 14px; }
+  .upload .txt b { display: block; font-weight: 600; }
+  .upload .txt span { color: var(--muted); font-size: 13px; }
+  .upload.done { border-style: solid; border-color: var(--ok); }
+  .uploads { display: grid; gap: 10px; }
+  .guest-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .pill { font-size: 12px; color: var(--muted); }
+  button.primary {
+    width: 100%; font: 600 16px/1 Inter, sans-serif; padding: 16px; border: 0; border-radius: 12px;
+    background: var(--accent); color: var(--accent-ink); cursor: pointer; margin-top: 8px;
+  }
+  button.primary:disabled { opacity: .55; cursor: default; }
+  .err { color: var(--error); background: #fbeeeb; border-radius: 10px; padding: 12px 14px; font-size: 14px; margin: 12px 0 0; display: none; }
+  .err.show { display: block; }
+  .booking { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+  .booking b { color: var(--ink); font-weight: 600; display: block; font-size: 15px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--muted); }
+  .check input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+  .success { text-align: left; }
+  .success .tick { width: 52px; height: 52px; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; font-size: 26px; margin-bottom: 18px; }
+  .instructions { white-space: pre-line; background: #fcfbf9; border: 1px solid var(--line); border-radius: 12px; padding: 18px; font-size: 15px; }
+  .rules { display: grid; gap: 8px; }
+  .rule { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 15px; background: #fcfbf9; transition: border-color .15s, background .15s; }
+  .rule input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+  .rule.on { border-color: var(--accent); background: #fff; }
+  .rule.missing { border-color: var(--error); background: #fbeeeb; }
+  .rule-img { display: block; margin: 8px 0 4px 44px; }
+  .rule-img img { display: block; max-width: 180px; width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+  .rules-count { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+  .card.stop { border-color: var(--error); background: #fdf3f1; }
+  .card.stop h2 { color: var(--error); }
+  .card.stop p { margin: 0 0 10px; font-size: 15px; }
+  .hidden { display: none !important; }
+  .foot { text-align: center; font-size: 12px; color: var(--muted); margin-top: 28px; }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -3px; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand" id="brand"></div>
+
+  <!-- STEP 1: find booking -->
+  <section id="step1">
+    <h1>Welcome. Let’s get you checked in.</h1>
+    <p class="lead">Indian law requires a valid photo ID for every guest before check-in. It takes about two minutes, and your check-in details appear as soon as it’s done.</p>
+    <form class="card" id="findForm" novalidate>
+      <div class="field">
+        <label for="code">Airbnb confirmation code</label>
+        <p class="hint">Starts with “HM”. Find it in Trips → your booking on Airbnb.</p>
+        <input type="text" id="code" autocomplete="off" autocapitalize="characters" placeholder="HM1A2B3C4D" maxlength="14">
+      </div>
+      <div class="field">
+        <label for="phone4">Last 4 digits of your phone number</label>
+        <p class="hint">The number on your Airbnb account.</p>
+        <input type="tel" id="phone4" inputmode="numeric" maxlength="4" placeholder="1234">
+      </div>
+      <button class="primary" type="submit" id="findBtn">Continue</button>
+      <div class="err" id="findErr"></div>
+    </form>
+  </section>
+
+  <!-- STEP 2: guests + IDs -->
+  <section id="step2" class="hidden">
+    <h1 id="propTitle"></h1>
+    <div class="card">
+      <div class="booking">
+        <div><span>Check-in</span><b id="dIn"></b></div>
+        <div><span>Check-out</span><b id="dOut"></b></div>
+        <div><span>Booking</span><b id="dCode"></b></div>
+        <div id="dByWrap" class="hidden"><span>Booked by</span><b id="dBy"></b></div>
+        <div id="dGuestsWrap" class="hidden"><span>Guests on Airbnb</span><b id="dGuests"></b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <label for="guestCount">How many guests will actually be staying, including you?</label>
+        <p class="hint" id="countHint">Every guest needs an ID, including children if they have one.</p>
+        <select id="guestCount"></select>
+      </div>
+    </div>
+
+    <div class="card stop hidden" id="overBlock">
+      <h2>Please update your Airbnb reservation first</h2>
+      <p id="overMsg"></p>
+      <p class="hint" style="margin:0">If you picked the wrong number, just change it above.</p>
+    </div>
+
+    <div id="formRest">
+    <div id="guests"></div>
+
+    <div class="card hidden" id="rulesCard">
+      <h2>House rules</h2>
+      <p class="hint" style="margin-bottom:14px">Please read and tick each rule to continue. Check-in details are released only once every rule is accepted.</p>
+      <div class="rules" id="rulesList"></div>
+      <p class="rules-count" id="rulesCount"></p>
+    </div>
+
+    <div class="card">
+      <h2>Your contact & travel details</h2>
+      <div class="row">
+        <div class="field"><label for="phone">Phone (with country code)</label><input type="tel" id="phone" placeholder="+91 98xxx xxxxx" autocomplete="tel"></div>
+        <div class="field"><label for="email">Email (your copy goes here)</label><input type="email" id="email" autocomplete="email"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="from">Arriving from (city)</label><input type="text" id="from"></div>
+        <div class="field"><label for="to">Next destination (city)</label><input type="text" id="to"></div>
+      </div>
+      <div class="field">
+        <label class="check"><input type="checkbox" id="consent">
+          <span>I confirm these details are correct. I understand they are collected only to meet guest registration rules (including Form C for foreign nationals), are stored privately by the host and the host’s management team, and are not shared with anyone else except authorities when the law requires.</span>
+        </label>
+      </div>
+    </div>
+
+    <button class="primary" id="submitBtn">Submit IDs & get check-in details</button>
+    <div class="err" id="submitErr"></div>
+    </div>
+  </section>
+
+  <!-- STEP 3: done -->
+  <section id="step3" class="hidden success">
+    <div class="tick">✓</div>
+    <h1>You’re all set.</h1>
+    <p class="lead" id="doneLead"></p>
+    <div class="instructions" id="instructions"></div>
+  </section>
+
+  <div class="foot">Your documents are sent securely and seen only by your host’s team.</div>
+</div>
+
+<template id="guestTpl">
+  <div class="card guest">
+    <div class="guest-head"><h2 class="g-title"></h2><span class="pill g-pill"></span></div>
+    <div class="field">
+      <div class="seg">
+        <label class="on"><input type="radio" value="Indian" checked>Indian citizen</label>
+        <label><input type="radio" value="Foreign">Foreign national</label>
+      </div>
+    </div>
+    <div class="field"><label>Full name (as on ID)</label><input type="text" class="g-name" autocomplete="off"></div>
+    <div class="field g-nat-wrap hidden"><label>Nationality</label><input type="text" class="g-nat" placeholder="e.g. British"></div>
+    <div class="row">
+      <div class="field"><label>ID type</label><select class="g-type"></select></div>
+      <div class="field"><label class="g-num-label">ID number</label><input type="text" class="g-num" autocomplete="off"></div>
+    </div>
+    <div class="field"><label>Home address</label><textarea class="g-addr" rows="2"></textarea></div>
+    <div class="field">
+      <label>Upload ID</label>
+      <p class="hint g-up-hint"></p>
+      <div class="uploads g-uploads"></div>
+    </div>
+  </div>
+</template>
+
+<script>
+/* ======= EDIT THESE ======= */
+const API_URL = 'https://script.google.com/macros/s/AKfycbwG0HUf-b0yTxd0aqn6DKoSeojFMKDFQRVfzcm55XFN42kdP9I5roV3E__SI5QiROfn/exec';
+const BRAND   = 'Zehra Manzil · Mahim';                         // shown at the top
+/* ========================== */
+
+const ID_TYPES = {
+  Indian: ['Passport', 'Driving licence', 'Aadhaar (masked)', 'Voter ID'],
+  Foreign: ['Passport']
+};
+const UPLOADS = {
+  Indian: [
+    { label: 'ID front', title: 'Front of ID', required: true },
+    { label: 'ID back', title: 'Back of ID', required: false }
+  ],
+  Foreign: [
+    { label: 'Passport photo page', title: 'Passport photo page', required: true },
+    { label: 'Visa', title: 'Visa / e-Visa', required: true }
+  ]
+};
+
+const $ = (id) => document.getElementById(id);
+let booking = null;
+const guestFiles = []; // per guest: { [label]: {label, mimeType, data} }
+
+$('brand').textContent = BRAND;
+
+/* ---------- API ---------- */
+async function api(payload) {
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) }); // text/plain → no CORS preflight
+  if (!res.ok) throw new Error('Network error');
+  return res.json();
+}
+
+function showErr(el, msg) { el.textContent = msg; el.classList.toggle('show', !!msg); }
+function busy(btn, on, text) {
+  btn.disabled = on;
+  btn.innerHTML = on ? '<span class="spinner"></span>' + text : text;
+}
+function fmtDate(s) {
+  if (!s) return '—';
+  const d = new Date(s + 'T00:00:00');
+  return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/* ---------- Step 1 ---------- */
+$('code').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/\s/g, ''); });
+$('phone4').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
+
+$('findForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = $('findErr'); showErr(err, '');
+  const code = $('code').value.trim(), phone4 = $('phone4').value.trim();
+  if (!/^HM[A-Z0-9]{6,12}$/.test(code)) return showErr(err, 'Please enter your Airbnb confirmation code (starts with HM).');
+  if (!/^\d{4}$/.test(phone4)) return showErr(err, 'Please enter the last 4 digits of your phone number.');
+  const btn = $('findBtn'); busy(btn, true, 'Finding your booking…');
+  try {
+    const r = await api({ action: 'verify', code, phone4 });
+    if (!r.ok) return showErr(err, r.message);
+    booking = { ...r, code, phone4 };
+    if (r.alreadyDone) return showDone(r, true);
+    startStep2();
+  } catch (_) {
+    showErr(err, 'We couldn’t connect. Check your internet and try again.');
+  } finally { busy(btn, false, 'Continue'); }
+});
+
+/* ---------- Step 2 ---------- */
+function startStep2() {
+  $('step1').classList.add('hidden');
+  $('step2').classList.remove('hidden');
+  $('propTitle').textContent = booking.propertyName;
+  $('dIn').textContent = fmtDate(booking.checkIn);
+  $('dOut').textContent = fmtDate(booking.checkOut);
+  $('dCode').textContent = booking.code;
+  if (booking.bookedBy) { $('dBy').textContent = booking.bookedBy; $('dByWrap').classList.remove('hidden'); }
+  if (booking.airbnbGuests) { $('dGuests').textContent = booking.airbnbGuests; $('dGuestsWrap').classList.remove('hidden'); }
+
+  const min = Math.max(1, booking.expectedGuests || 1);
+  const sel = $('guestCount');
+  sel.innerHTML = '';
+  for (let i = min; i <= 16; i++) sel.add(new Option(i + (i === 1 ? ' guest' : ' guests'), i));
+  if (booking.expectedGuests) {
+    $('countHint').textContent = 'Your Airbnb booking is for ' + (booking.airbnbGuests || booking.expectedGuests + ' guests') +
+      '. Please tell us the real number. Everyone staying needs an ID.';
+  }
+  sel.addEventListener('change', syncGuests);
+  syncGuests();
+  renderRules(booking.rules || []);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderRules(rules) {
+  const list = $('rulesList');
+  list.innerHTML = '';
+  $('rulesCard').classList.toggle('hidden', !rules.length);
+  rules.forEach((line, i) => {
+    // "Rule text | door-lock.jpg" → rule with a photo underneath
+    const m = line.match(/^(.*?)\s+\|\s+(\S+)$/);
+    const text = m ? m[1] : line, imgUrl = m ? m[2] : '';
+    const wrap = document.createElement('div');
+    wrap.className = 'rule-wrap';
+    const row = document.createElement('label');
+    row.className = 'rule';
+    row.innerHTML = '<input type="checkbox"><span></span>';
+    row.querySelector('span').textContent = text;
+    wrap.appendChild(row);
+    if (imgUrl && /^(https?:\/\/|[\w\-./]+\.(jpe?g|png|webp|gif)$)/i.test(imgUrl)) {
+      const a = document.createElement('a');
+      a.href = imgUrl; a.target = '_blank'; a.rel = 'noopener'; a.className = 'rule-img';
+      const img = document.createElement('img');
+      img.src = imgUrl; img.alt = text; img.loading = 'lazy';
+      a.appendChild(img);
+      wrap.appendChild(a);
+    }
+    const cb = row.querySelector('input');
+    cb.dataset.index = i;
+    cb.addEventListener('change', () => {
+      row.classList.toggle('on', cb.checked);
+      row.classList.remove('missing');
+      updateRulesCount();
+    });
+    list.appendChild(wrap);
+  });
+  updateRulesCount();
+}
+
+function ruleBoxes() { return [...document.querySelectorAll('#rulesList input')]; }
+
+function updateRulesCount() {
+  const boxes = ruleBoxes();
+  const done = boxes.filter((b) => b.checked).length;
+  $('rulesCount').textContent = boxes.length ? done + ' of ' + boxes.length + ' accepted' : '';
+}
+
+function overcountMsg(expected, n) {
+  const booked = booking.airbnbGuests || (expected + (expected === 1 ? ' guest' : ' guests'));
+  return 'Your confirmed reservation on Airbnb must have the correct number of guests. Your booking is for ' + booked +
+    ', but you’ve said ' + n + ' guests will be staying. Please update your reservation on Airbnb ' +
+    '(Trips → your booking → Change reservation → Guests) to ' + n +
+    ' guests. Once your host accepts the change, come back to this link to finish check-in.';
+}
+
+function syncGuests() {
+  const n = parseInt($('guestCount').value, 10);
+  const expected = booking.expectedGuests || 0;
+  const over = expected && n > expected;
+  $('overBlock').classList.toggle('hidden', !over);
+  $('formRest').classList.toggle('hidden', !!over);
+  if (over) {
+    $('overMsg').textContent = overcountMsg(expected, n);
+    api({ action: 'overcount', code: booking.code, phone4: booking.phone4, count: n }).catch(() => {});
+    return;
+  }
+  const box = $('guests');
+  while (box.children.length < n) addGuest(box.children.length);
+  while (box.children.length > n) { box.lastElementChild.remove(); guestFiles.pop(); }
+}
+
+function addGuest(i) {
+  const node = $('guestTpl').content.firstElementChild.cloneNode(true);
+  guestFiles[i] = {};
+  node.querySelector('.g-title').textContent = i === 0 ? 'Guest 1 (you)' : 'Guest ' + (i + 1);
+  const radios = node.querySelectorAll('.seg input');
+  radios.forEach((r) => { r.name = 'kind' + i; });
+  radios.forEach((r) => r.addEventListener('change', () => setKind(node, i, r.value)));
+  $('guests').appendChild(node);
+  setKind(node, i, 'Indian');
+}
+
+function setKind(node, i, kind) {
+  node.dataset.kind = kind;
+  node.querySelectorAll('.seg label').forEach((l) => l.classList.toggle('on', l.querySelector('input').value === kind));
+  node.querySelector('.g-nat-wrap').classList.toggle('hidden', kind !== 'Foreign');
+  const sel = node.querySelector('.g-type');
+  sel.innerHTML = '';
+  ID_TYPES[kind].forEach((t) => sel.add(new Option(t, t)));
+  const updateNumLabel = () => {
+    node.querySelector('.g-num-label').textContent =
+      sel.value === 'Aadhaar (masked)' ? 'Last 4 digits of Aadhaar' : (kind === 'Foreign' ? 'Passport number' : 'ID number');
+    node.querySelector('.g-up-hint').textContent = kind === 'Foreign'
+      ? 'Passport photo page and your Indian visa or e-Visa are both required for foreign nationals.'
+      : (sel.value === 'Aadhaar (masked)'
+          ? 'Please upload a masked Aadhaar (only the last 4 digits visible). You can download one from the UIDAI / mAadhaar app.'
+          : 'A clear photo of the front. Add the back if it has your address.');
+  };
+  sel.onchange = updateNumLabel;
+  updateNumLabel();
+  node.querySelector('.g-pill').textContent = kind === 'Foreign' ? 'Passport + visa' : 'Photo ID';
+
+  guestFiles[i] = {};
+  const ups = node.querySelector('.g-uploads');
+  ups.innerHTML = '';
+  UPLOADS[kind].forEach((u) => ups.appendChild(makeUpload(i, u)));
+}
+
+function makeUpload(i, u) {
+  const el = document.createElement('label');
+  el.className = 'upload';
+  el.innerHTML = '<div class="thumb">＋</div><div class="txt"><b></b><span></span></div><input type="file" accept="image/*,application/pdf">';
+  el.querySelector('b').textContent = u.title;
+  const sub = el.querySelector('span');
+  sub.textContent = u.required ? 'Required · photo or PDF' : 'Optional · photo or PDF';
+  el.querySelector('input').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    sub.textContent = 'Processing…';
+    try {
+      const f = await prepFile(file, u.label);
+      guestFiles[i][u.label] = f;
+      el.classList.add('done');
+      const th = el.querySelector('.thumb');
+      if (f.mimeType === 'application/pdf') { th.textContent = 'PDF'; th.style.backgroundImage = ''; }
+      else { th.textContent = ''; th.style.backgroundImage = 'url(data:' + f.mimeType + ';base64,' + f.data + ')'; }
+      sub.textContent = file.name.length > 28 ? 'Added ✓' : file.name + ' ✓';
+    } catch (err) {
+      delete guestFiles[i][u.label];
+      el.classList.remove('done');
+      sub.textContent = err.message;
+    }
+  });
+  return el;
+}
+
+/* ---------- File handling: shrink photos before upload ---------- */
+function readAsDataURL(file) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+}
+function loadImg(src) {
+  return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = src; });
+}
+async function prepFile(file, label) {
+  if (file.type === 'application/pdf') {
+    if (file.size > 6 * 1024 * 1024) throw new Error('PDF too large — max 6 MB');
+    const d = await readAsDataURL(file);
+    return { label, mimeType: 'application/pdf', data: d.split(',')[1] };
+  }
+  let img;
+  try { img = await loadImg(await readAsDataURL(file)); }
+  catch (_) { throw new Error('Couldn’t read this photo — please use JPG or PNG, or take a new photo'); }
+  const max = 1800;
+  const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * scale);
+  c.height = Math.round(img.naturalHeight * scale);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return { label, mimeType: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.82).split(',')[1] };
+}
+
+/* ---------- Submit ---------- */
+$('submitBtn').addEventListener('click', async () => {
+  const err = $('submitErr'); showErr(err, '');
+  const cards = [...document.querySelectorAll('#guests .guest')];
+  const guests = [];
+  for (let i = 0; i < cards.length; i++) {
+    const c = cards[i], kind = c.dataset.kind, n = 'Guest ' + (i + 1) + ': ';
+    const g = {
+      kind,
+      name: c.querySelector('.g-name').value.trim(),
+      nationality: kind === 'Foreign' ? c.querySelector('.g-nat').value.trim() : 'Indian',
+      idType: c.querySelector('.g-type').value,
+      idNumber: c.querySelector('.g-num').value.trim(),
+      address: c.querySelector('.g-addr').value.trim(),
+      files: Object.values(guestFiles[i] || {})
+    };
+    if (!g.name) return fail(err, n + 'please enter the full name.', c);
+    if (kind === 'Foreign' && !g.nationality) return fail(err, n + 'please enter nationality.', c);
+    if (!g.idNumber) return fail(err, n + 'please enter the ID number.', c);
+    if (g.idType === 'Aadhaar (masked)' && !/^\d{4}$/.test(g.idNumber)) return fail(err, n + 'for Aadhaar, enter only the last 4 digits.', c);
+    if (!g.address) return fail(err, n + 'please enter the home address.', c);
+    const missing = UPLOADS[kind].filter((u) => u.required && !guestFiles[i][u.label]);
+    if (missing.length) return fail(err, n + 'please upload ' + missing[0].title.toLowerCase() + '.', c);
+    guests.push(g);
+  }
+  const boxes = ruleBoxes();
+  const unticked = boxes.filter((b) => !b.checked);
+  if (unticked.length) {
+    unticked.forEach((b) => b.closest('.rule').classList.add('missing'));
+    return fail(err, 'Please read and accept every house rule (' + unticked.length + ' left).', unticked[0].closest('.rule'));
+  }
+  const acceptedRules = boxes.map((b) => Number(b.dataset.index));
+
+  const phone = $('phone').value.trim();
+  if (!phone) return fail(err, 'Please enter a contact phone number.', $('phone'));
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('email').value.trim())) return fail(err, 'Please enter a valid email address. We’ll send your check-in details there.', $('email'));
+  if (!$('consent').checked) return fail(err, 'Please tick the confirmation box.', $('consent'));
+
+  const btn = $('submitBtn'); busy(btn, true, 'Uploading securely…');
+  try {
+    const r = await api({
+      action: 'submit', code: booking.code, phone4: booking.phone4, guests, acceptedRules,
+      phone, email: $('email').value.trim(), arrivingFrom: $('from').value.trim(), nextDestination: $('to').value.trim()
+    });
+    if (!r.ok) return showErr(err, r.message);
+    showDone(r, false);
+  } catch (_) {
+    showErr(err, 'Upload failed — check your connection and try again. Nothing was lost on this page.');
+  } finally { busy(btn, false, 'Submit IDs & get check-in details'); }
+});
+
+function fail(errEl, msg, scrollTo) {
+  showErr(errEl, msg);
+  if (scrollTo) scrollTo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/* ---------- Done ---------- */
+function showDone(r, already) {
+  $('step1').classList.add('hidden');
+  $('step2').classList.add('hidden');
+  $('step3').classList.remove('hidden');
+  $('doneLead').textContent = already
+    ? 'IDs for this booking are already on file. Here are your check-in details for ' + r.propertyName + '.'
+    : 'Thanks — every guest’s ID is in. Here are your check-in details for ' + r.propertyName + '.' +
+      (r.emailedTo ? ' A copy of these details and the house rules you accepted has been sent to ' + r.emailedTo + '.' : '');
+  $('instructions').textContent = r.instructions;  // textContent: safe, keeps line breaks via CSS
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* Prefill code from link, e.g. checkin.html?code=HM123ABC */
+// Personal link (checkin.html?code=HM…): the booking code is locked in
+const qp = (new URLSearchParams(location.search).get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+if (/^HM[A-Z0-9]{6,12}$/.test(qp)) {
+  const c = $('code');
+  c.value = qp;
+  c.readOnly = true;
+  c.style.background = '#f3f0ea';
+  c.previousElementSibling.textContent = 'This is your personal check-in link for this booking.';
+  $('phone4').focus();
+}
+</script>
+</body>
+</html>

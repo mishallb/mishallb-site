@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Not found</title>
+<script>
+  // /airbnb-checkin without trailing slash, or any typo → send to the check-in page or Instagram
+  if (/^\/airbnb-checkin/i.test(location.pathname)) location.replace('/airbnb-checkin/' + location.search);
+  else location.replace('https://www.instagram.com/mishallb/');
+</script></head><body></body></html>
